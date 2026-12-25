@@ -113,9 +113,9 @@ function agLobi(d,e,yeni){
   <div class="koltuk">${Array.from({length:6},(_,i)=>{const p=S.oyuncu[i];return p?`<button class="dolu" style="background:${p.renk}" data-cik="${p.no}" ${p.bot&&ev?`aria-label="${esc(p.ad)}, odadan çıkar"`:'disabled'}>${esc(p.ad)}<small>${!p.bot?(p.no===d.sahip?'sen, oda sahibi':'sen'):p.kopuk?'bağlantısı koptu':p.no===d.sahip?'oda sahibi':'geldi'}</small></button>`:'<button class="bos" disabled>Boş yer</button>'}).join('')}</div>
   <button class="satir" id="tema" ${ev?'':'disabled'}><span>Tema<b>${esc(S.tema.ad)}</b></span>${ev?'<em>Değiştir</em>':''}</button>
   ${secimHtml(3,ev)}
-  <div class="stack push">${dar?`<p class="hata" role="alert">Bu liste ${n} kişiye yetmiyor. ${gerek} parça lazım, ${adet} parça var.</p>`:''}
+  <div class="stack push">${dar?`<p class="hata" role="alert">Bu liste ${n} kişiye yetmiyor. ${gerek} parça lazım, ${adet} parça var.</p>${YAPAY&&ev&&S.tema.tur==='ai'&&S.tema.p.length?`<button class="btn beyaz" id="tam">${gerek-adet} parça daha yazdır</button>`:''}`:''}
   ${ev?`<button class="btn" id="bas" ${n<2||dar?'disabled':''}>${n<2?'Arkadaşını bekliyoruz':'Oyunu başlat'}</button>`:`<p class="bekle">${esc(sahipAdi())} oyunu başlatacak…</p>`}</div>`);
-  on('#g',agCik);on('#davet',davet);on('#tema',temalar);
+  on('#g',agCik);on('#davet',davet);on('#tema',temalar);on('#tam',tamamla);
   hepsi('[data-k]',b=>agHamle('karar',{k:b.dataset.k}));
   hepsi('[data-cik]',b=>{const p=agKisi(+b.dataset.cik);pencere(`<h2>${esc(p.ad)} çıkarılsın mı?</h2><button class="btn" id="ck">Odadan çıkar</button><button class="link" data-kapat>Vazgeç</button>`,{'#ck':()=>agHamle('cikar',{x:p.no})})});
   on('#bas',()=>{$('#bas').disabled=true;agHamle('basla').then(r=>{if(!r||r.uyari){const b=$('#bas');if(b)b.disabled=false}})});
@@ -178,13 +178,28 @@ function agOyla(d,e,yeni){
   oyYaz();hepsi('[data-o]',b=>{AG.oyum=+b.dataset.o;oyYaz();SES.teklif(5);agHamle('oy',{x:AG.oyum})});
   timers.forEach(clearTimeout);timers=[];agVakit();
 }
+/* mezatçı düşünüyor: oda sahibi sorar, ondan ses çıkmazsa sıradaki sorar */
+async function yargila(){
+  const no=AG.no, el=AG.d&&AG.d.el;
+  try{await fetch('/api/mezatci',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({is:'karar',oda:AG.id,sir:AG.sir,eski:K.neden})})}catch(e){}
+  if(no===AG.no&&AG.d&&AG.d.faz==='yargi'&&AG.d.el===el)agCek();
+}
+function agYargi(d){
+  agVakit();if(S.yer==='yzKarar')return;stop();kapaPencere();
+  ekran('yzKarar',`${ust('Çık')}<h1>Mezatçı karar veriyor</h1>${sunan('dusun',soz('bak'))}<div class="stack">${S.oyuncu.filter(p=>p.parca.length).map(p=>`<div class="acilan" style="background:${p.renk}"><span><b>${esc(adi(p))}</b><i>${p.parca.map(x=>esc(x.ad)).join(', ')}</i></span></div>`).join('')}</div><p class="not">Birkaç saniye sürer. Karar veremezse ${S.ag&&d.tema.pv?'gizli puanlara bakılır':'oylama yaparsınız'}.</p>`);
+  on('#g',cikis);
+  const s=S.oyuncu.filter(p=>!p.gitti&&!p.kopuk||p.no===d.ben).map(p=>p.no), i=S.ev?0:1+s.filter(n=>n!==d.sahip).indexOf(d.ben);
+  const gecen=32000-Math.max(0,d.bit-performance.now());
+  if(i===0)yargila();else later(yargila,Math.max(0,(s.includes(d.sahip)?20500:0)+i*400-gecen));
+}
 function agPuan(d){agVakit();if(S.yer==='puanAc')return;stop();kapaPencere();S.oyuncu=S.oyuncu.filter(p=>!p.gitti||p.parca.length);puanAc()}
 function agSonuc(d,e,yeni){
   const iz=`${d.id}-${d.el}-${S.ev}-${d.sahip}`;
   if(S.yer==='sonuc'&&AG.sz===iz)return;AG.sz=iz;
   const ilk=S.yer!=='sonuc'||yeni;if(ilk)kapaPencere();
   S.oyuncu=S.oyuncu.filter(p=>!p.gitti||p.parca.length);
+  S.karar=d.olcu||d.karar;S.neden=adKoy(d.neden,Array.from({length:6},(_,i)=>agKisi(i)));if(ilk)nedenSakla(d.neden);
   G={faz:'bitti',d:d.deste,lider:null,pas:new Set()};S.kayit=`${d.id}-${d.el}`;sonuc(!ilk);
 }
 const agYeniEl=tema=>agHamle('lobi',tema?{tema:agTema(tema)}:{});
-const AGF={lobi:agLobi,sayim:agSayim,satis:agOyun,satildi:agOyun,kalan:agKalan,tamam:agKalan,oyla:agOyla,puan:agPuan,sonuc:agSonuc};
+const AGF={lobi:agLobi,sayim:agSayim,satis:agOyun,satildi:agOyun,kalan:agKalan,tamam:agKalan,yargi:agYargi,oyla:agOyla,puan:agPuan,sonuc:agSonuc};

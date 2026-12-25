@@ -1,7 +1,7 @@
 -- Var mı Artıran? — oda sunucusu
 -- Supabase > SQL Editor içine hepsini yapıştır, Run'a bas. Tekrar çalıştırmak zararsızdır.
 -- Her şey "vma" adlı ayrı bir bölümde durur, projedeki başka uygulamalara dokunmaz.
--- Tablolar dışarıya kapalıdır. Telefonlar yalnızca en alttaki dört işlevi çağırabilir.
+-- Tablolar dışarıya kapalıdır. Dışarıdan yalnızca en alttaki işlevler çağrılabilir.
 
 create schema if not exists vma;
 revoke all on schema vma from public, anon, authenticated;
@@ -10,9 +10,9 @@ create table if not exists vma.oda (
   id uuid primary key default gen_random_uuid(),
   kod text not null unique,
   sahip int not null default 0,
-  faz text not null default 'lobi',      -- lobi, sayim, satis, satildi, kalan, tamam, oyla, puan, sonuc
+  faz text not null default 'lobi',      -- lobi, sayim, satis, satildi, kalan, tamam, yargi, oyla, puan, sonuc
   tema jsonb not null,                   -- {id,tur,ad,soru,pv,p:[[ad,puan]]}
-  karar text not null default 'oy',      -- oy, puan
+  karar text not null default 'oy',      -- oy, puan, ai (mezatçı)
   el int not null default 0,             -- bu odada kaçıncı oyun
   deste jsonb not null default '[]',     -- satılacak parçalar, sırası gizli
   i int not null default -1,
@@ -43,6 +43,14 @@ create table if not exists vma.oyuncu (
   primary key (oda, no)
 );
 create index if not exists oda_hareket on vma.oda (hareket);
+-- mezatçının (yapay zekâ) kararı ve günlük kullanım sayacı
+alter table vma.oda add column if not exists neden text;
+alter table vma.oda add column if not exists olcu text;               -- kazanan gerçekte neyle belli oldu: oy, puan, ai
+alter table vma.oda add column if not exists yargi uuid;
+alter table vma.oda add column if not exists yargi_no int not null default 0;
+alter table vma.oda add column if not exists yargi_son timestamptz;
+create table if not exists vma.yz (gun date not null, kisi text not null, adet int not null default 0, primary key (gun, kisi));
+alter table vma.yz enable row level security;
 alter table vma.oda enable row level security;
 alter table vma.oyuncu enable row level security;
 revoke all on all tables in schema vma from public, anon, authenticated;
@@ -88,11 +96,22 @@ create or replace function vma.deste_yap(t jsonb, n int) returns jsonb language 
        c as (select x from b order by r, g limit n)
   select coalesce(jsonb_agg(x order by random()), '[]') from c $$;
 
+create or replace function vma.faz_ac(p_oda uuid, p_faz text, p_ms int) returns void language sql set search_path = '' as $$
+  update vma.oda set faz = p_faz, secen = null, lider = null, sure = p_ms, son = vma.sonra(p_ms) where id = p_oda $$;
+
 create or replace function vma.karara(p_oda uuid) returns void language plpgsql set search_path = '' as $$
+declare k text;
 begin
   update vma.oyuncu set oy = null, skor = 0 where oda = p_oda;
-  update vma.oda set faz = case karar when 'puan' then 'puan' else 'oyla' end, secen = null, lider = null,
-    sure = case karar when 'puan' then 8200 else 60000 end, son = vma.sonra(case karar when 'puan' then 8200 else 60000 end) where id = p_oda;
+  update vma.oda set neden = null, olcu = null, yargi = null, yargi_no = 0, yargi_son = null where id = p_oda returning karar into k;
+  perform case k when 'puan' then vma.faz_ac(p_oda, 'puan', 8200) when 'ai' then vma.faz_ac(p_oda, 'yargi', 32000) else vma.faz_ac(p_oda, 'oyla', 60000) end;
+end $$;
+
+-- mezatçı karar veremezse oyun takılmaz: puan varsa gizli puan, yoksa oylama
+create or replace function vma.yedek(p_oda uuid) returns void language plpgsql set search_path = '' as $$
+begin
+  if (select (tema->>'pv')::boolean from vma.oda where id = p_oda) then perform vma.faz_ac(p_oda, 'puan', 8200);
+  else perform vma.faz_ac(p_oda, 'oyla', 60000); end if;
 end $$;
 
 create or replace function vma.kalan_ac(p_oda uuid) returns void language plpgsql set search_path = '' as $$
@@ -154,7 +173,8 @@ end $$;
 
 create or replace function vma.bitir(p_oda uuid) returns void language plpgsql set search_path = '' as $$
 begin
-  update vma.oyuncu p set skor = case (select karar from vma.oda where id = p_oda)
+  update vma.oda set olcu = case faz when 'puan' then 'puan' else 'oy' end where id = p_oda;
+  update vma.oyuncu p set skor = case (select olcu from vma.oda where id = p_oda)
     when 'puan' then (select coalesce(sum((x->>'puan')::int), 0) from jsonb_array_elements(p.parca) x)
     else (select count(*) from vma.oyuncu v where v.oda = p_oda and v.oy = p.no and not v.gitti) end where p.oda = p_oda;
   update vma.oda set faz = 'sonuc', son = null, sure = 0 where id = p_oda;
@@ -182,6 +202,7 @@ begin
     else select (r - 1)::int into q from jsonb_array_elements(o.havuz) with ordinality e(x, r) where x->>'alan' is null order by random() limit 1;
       perform vma.parca_ver(p_oda, q); end if;
   elsif o.faz = 'tamam' then perform vma.karara(p_oda);
+  elsif o.faz = 'yargi' then perform vma.yedek(p_oda);
   elsif o.faz in ('oyla', 'puan') then perform vma.bitir(p_oda);
   end if;
   perform vma.duyur(p_oda);
@@ -206,6 +227,7 @@ begin
   select * into o from vma.oda where id = p_oda;
   acik := o.faz in ('puan', 'sonuc');
   return jsonb_build_object('s', o.surum, 'id', o.id, 'kod', o.kod, 'ben', p_no, 'sahip', o.sahip, 'faz', o.faz, 'karar', o.karar, 'el', o.el,
+    'olcu', case when o.faz = 'sonuc' then o.olcu end, 'neden', case when o.faz = 'sonuc' then o.neden end,
     'tema', (o.tema - 'p') || jsonb_build_object('adet', jsonb_array_length(o.tema->'p')) ||
       case when o.tema->>'tur' <> 'hazir' and (o.faz = 'sonuc' or (o.faz = 'lobi' and p_no = o.sahip)) then jsonb_build_object('p', o.tema->'p') else '{}' end,
     'i', o.i, 'n', jsonb_array_length(o.deste), 'parca', case when o.faz in ('satis', 'satildi') then o.deste->o.i->0 end,
@@ -231,7 +253,7 @@ begin
   if (select count(*) from vma.oda) >= 3000 then return '{"hata":"dolu"}'; end if;
   for d in 1 .. 20 loop
     select string_agg(substr('BCDFGHKLMNPRSTVYZ', 1 + floor(random() * 17)::int, 1), '') into k from generate_series(1, 4);
-    insert into vma.oda (kod, tema, karar) values (k, t, case when p_karar = 'puan' and (t->>'pv')::boolean then 'puan' else 'oy' end)
+    insert into vma.oda (kod, tema, karar) values (k, t, case when p_karar = 'ai' then 'ai' when p_karar = 'puan' and (t->>'pv')::boolean then 'puan' else 'oy' end)
       on conflict (kod) do nothing returning id into v;
     exit when v is not null;
   end loop;
@@ -328,15 +350,15 @@ begin
       delete from vma.oyuncu where oda = p_oda and gitti;
       t := vma.tema_temizle(p_veri->'tema');
       update vma.oda set faz = 'lobi', son = null, tema = coalesce(t, tema) where id = p_oda;
-      update vma.oda set karar = 'oy' where id = p_oda and not (tema->>'pv')::boolean;
+      update vma.oda set karar = 'oy' where id = p_oda and karar = 'puan' and not (tema->>'pv')::boolean;
     end if;
   elsif o.faz <> 'lobi' then h := 'gec';
   elsif p_is = 'tema' then
     t := vma.tema_temizle(p_veri->'tema');
     if t is null then h := 'tema';
-    else update vma.oda set tema = t, karar = case when (t->>'pv')::boolean then karar else 'oy' end where id = p_oda; end if;
+    else update vma.oda set tema = t, karar = case when karar = 'puan' and not (t->>'pv')::boolean then 'oy' else karar end where id = p_oda; end if;
   elsif p_is = 'karar' then
-    if p_veri->>'k' = 'oy' or (p_veri->>'k' = 'puan' and (o.tema->>'pv')::boolean) then update vma.oda set karar = p_veri->>'k' where id = p_oda; else h := 'olmaz'; end if;
+    if p_veri->>'k' in ('oy', 'ai') or (p_veri->>'k' = 'puan' and (o.tema->>'pv')::boolean) then update vma.oda set karar = p_veri->>'k' where id = p_oda; else h := 'olmaz'; end if;
   elsif p_is = 'cikar' then
     delete from vma.oyuncu where oda = p_oda and no = x and no <> b.no;
   elsif p_is = 'basla' then
@@ -354,7 +376,57 @@ begin
   return vma.gorunum(p_oda, b.no) || case when h is null then '{}' else jsonb_build_object('uyari', h) end;
 end $$;
 
+/* ---------- mezatçı: bunları Vercel'deki api/mezatci.js çağırır ---------- */
+
+-- günlük kullanım: toplam 300, bir internet bağlantısından 60
+create or replace function public.vma_yz_hak(p_kisi text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare g date := (clock_timestamp() at time zone 'Europe/Istanbul')::date; k text := 'k' || left(coalesce(p_kisi, ''), 40); n int;
+begin
+  delete from vma.yz where gun < g;
+  insert into vma.yz (gun, kisi) values (g, '') on conflict do nothing;
+  select adet into n from vma.yz where gun = g and kisi = '' for update;
+  if n >= 300 then return '{"hata":"sinir"}'; end if;
+  insert into vma.yz as y (gun, kisi, adet) values (g, k, 1) on conflict (gun, kisi) do update set adet = y.adet + 1 where y.adet < 60;
+  if not found then return '{"hata":"sinir"}'; end if;
+  update vma.yz set adet = adet + 1 where gun = g and kisi = '';
+  return '{"tamam":true}';
+end $$;
+
+-- takımları verir (oyuncu adı olmadan); aynı el için aynı anda tek karar istenir
+create or replace function public.vma_yargi_al(p_oda uuid, p_sir uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare o vma.oda; y uuid := gen_random_uuid();
+begin
+  select * into o from vma.oda where id = p_oda for update;
+  if not exists (select 1 from vma.oyuncu where oda = p_oda and sir = p_sir and not gitti) then return '{"hata":"yok"}'; end if;
+  if o.faz <> 'yargi' then return '{"hata":"gec"}'; end if;
+  if o.yargi_no >= 2 or o.yargi_son > clock_timestamp() then return '{"hata":"baska"}'; end if;
+  update vma.oda set yargi = y, yargi_no = yargi_no + 1, yargi_son = vma.sonra(20000) where id = p_oda;
+  return jsonb_build_object('yargi', y, 'soru', o.tema->>'soru', 'takimlar', (select jsonb_agg(jsonb_build_object('no', no + 1,
+      'parcalar', (select coalesce(jsonb_agg(x->'ad' order by r), '[]') from jsonb_array_elements(parca) with ordinality e(x, r))) order by random())
+    from vma.oyuncu where oda = p_oda and jsonb_array_length(parca) > 0));
+end $$;
+
+create or replace function public.vma_yargi_ver(p_oda uuid, p_sir uuid, p_yargi uuid, p_sira jsonb, p_neden text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare o vma.oda;
+begin
+  select * into o from vma.oda where id = p_oda for update;
+  if not exists (select 1 from vma.oyuncu where oda = p_oda and sir = p_sir) then return '{"hata":"yok"}'; end if;
+  if o.faz <> 'yargi' or o.yargi is distinct from p_yargi then return '{"hata":"gec"}'; end if;
+  if jsonb_typeof(p_sira) is distinct from 'array' or jsonb_array_length(p_sira) not between 1 and 6 then perform vma.yedek(p_oda);
+  else
+    update vma.oyuncu p set skor = coalesce((select (7 - r)::int from jsonb_array_elements_text(p_sira) with ordinality e(x, r) where x = (p.no + 1)::text limit 1), 0) where p.oda = p_oda;
+    update vma.oda set faz = 'sonuc', olcu = 'ai', neden = left(coalesce(p_neden, ''), 260), son = null, sure = 0 where id = p_oda;
+  end if;
+  perform vma.duyur(p_oda);
+  return '{"tamam":true}';
+end $$;
+
 revoke all on all functions in schema vma from public, anon, authenticated;
-revoke all on function public.vma_kur(text, jsonb, text), public.vma_katil(text, text), public.vma_durum(uuid, uuid), public.vma_hamle(uuid, uuid, text, jsonb) from public;
-grant execute on function public.vma_kur(text, jsonb, text), public.vma_katil(text, text), public.vma_durum(uuid, uuid), public.vma_hamle(uuid, uuid, text, jsonb) to anon, authenticated;
+revoke all on function public.vma_kur(text, jsonb, text), public.vma_katil(text, text), public.vma_durum(uuid, uuid), public.vma_hamle(uuid, uuid, text, jsonb),
+  public.vma_yz_hak(text), public.vma_yargi_al(uuid, uuid), public.vma_yargi_ver(uuid, uuid, uuid, jsonb, text) from public;
+grant execute on function public.vma_kur(text, jsonb, text), public.vma_katil(text, text), public.vma_durum(uuid, uuid), public.vma_hamle(uuid, uuid, text, jsonb),
+  public.vma_yz_hak(text), public.vma_yargi_al(uuid, uuid), public.vma_yargi_ver(uuid, uuid, uuid, jsonb, text) to anon, authenticated;
 notify pgrst, 'reload schema';
