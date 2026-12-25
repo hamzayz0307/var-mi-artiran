@@ -1,0 +1,8 @@
+{
+  "name": "var-mi-artiran",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node derle.mjs" },
+  "dependencies": { "@supabase/supabase-js": "2.121.0" }
+}

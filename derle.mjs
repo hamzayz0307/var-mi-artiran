@@ -1,0 +1,26 @@
+// Vercel bu dosyayı çalıştırır: kaynak/ içindeki parçaları birleştirip public/index.html yapar.
+import fs from 'node:fs';
+const o=f=>fs.readFileSync(new URL('kaynak/'+f,import.meta.url),'utf8'), b64=f=>fs.readFileSync(new URL('kaynak/fonts/'+f,import.meta.url)).toString('base64');
+const url=(process.env.SUPABASE_URL||'').trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,''), anahtar=(process.env.SUPABASE_KEY||'').trim();
+// gizli anahtar sayfaya konursa herkes görür: böyle bir durumda hiç yayınlama
+let rol='';try{rol=JSON.parse(Buffer.from(anahtar.split('.')[1],'base64url')).role}catch{}
+if(anahtar.startsWith('sb_secret_')||rol==='service_role'){console.error('\nDUR: SUPABASE_KEY olarak GİZLİ anahtar girilmiş. "Publishable key" (sb_publishable_ ile başlayan) olanı gir.\n');process.exit(1)}
+if(url&&!/^https?:\/\/[^\s/]+$/.test(url)){console.error('\nDUR: SUPABASE_URL yanlış. Örnek: https://abcdefgh.supabase.co\n');process.exit(1)}
+if(!url||!anahtar)console.warn('\nUYARI: SUPABASE_URL ya da SUPABASE_KEY yok. Odalar çalışmaz, yalnızca tek telefon çalışır.\n');
+let css='';
+for(const [ad,kalin,f] of [['Abril Fatface',400,'abril-fatface-%-400-normal.woff2'],['Alegreya Sans',500,'alegreya-sans-%-500-normal.woff2'],['Alegreya Sans',700,'alegreya-sans-%-700-normal.woff2']])
+  for(const [s,r] of [['latin-ext','U+0100-0130,U+0132-02BA,U+1E00-1E9F,U+20A0-20C0'],['latin','U+0000-00FF,U+0131,U+02BB-02DC,U+2000-206F,U+2122']])
+    css+=`@font-face{font-family:'${ad}';font-weight:${kalin};src:url(data:font/woff2;base64,${b64(f.replace('%',s))}) format('woff2');unicode-range:${r}}\n`;
+css+=`:root{--farba:url(data:image/svg+xml;base64,${Buffer.from(o('farba.svg')).toString('base64')})}\n`;
+const alan=process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const og=alan?`<meta property="og:image" content="https://${alan}/davet.png">\n<meta name="twitter:card" content="summary_large_image">`:'';
+const js=x=>JSON.stringify(x).replace(/</g,'\\u003c');
+// değiştirme sırası önemli: önce dıştaki parça, sonra içindekiler
+let h=o('app.html');
+for(const [k,v] of [['OG',og],['FONTS',css],['STYLE',o('style.css')],['AYAR',js({url,anahtar})],['THEMES',o('themes.js')],['MAIN',o('main.js')],['GORUNUM',o('gorunum.js')],['JURI',o('juri.js')],['ODA',o('oda.js')]])h=h.replace(`/*${k}*/`,()=>v);
+const P=f=>new URL('public/'+f,import.meta.url);
+fs.rmSync(P(''),{recursive:true,force:true});fs.mkdirSync(P(''),{recursive:true});
+fs.writeFileSync(P('index.html'),h);
+fs.copyFileSync(new URL('node_modules/@supabase/supabase-js/dist/umd/supabase.js',import.meta.url),P('supabase.js'));
+for(const f of fs.readdirSync(new URL('kaynak/resim/',import.meta.url)))fs.copyFileSync(new URL('kaynak/resim/'+f,import.meta.url),P(f));
+console.log('hazır:',Math.round(h.length/1024),'KB');
