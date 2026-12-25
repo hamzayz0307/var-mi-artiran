@@ -133,17 +133,21 @@ function lobi(){
 }
 
 /* --- tema seçimi --- */
+/* raflar: sırası gençlerin seveceği raflardan başlar; rafı olmayan yeni tema "Diğer"e düşer */
+const RAF=[['Arkadaş',['kanka','bulusma','konser','okul','ogrenci','halisaha','dugun']],['Macera',['zombi','korku','ada','dizi']],['Yemek',['gece','kebap','tatli','anne','kahvalti']],['Hayal',['oyuncu','guc','hayvan','ev']],['Gezi',['tatil','sehir','yol','semt','mahalle']]];
 function temalar(){
   stop();if(S.ag&&!AG_SECIM.includes(S.yer))AG.tema0=S.tema;
-  const L=K.listeler.filter(l=>l.tur!=='hazir');
-  ekran('temalar',`${ust()}<h1>Tema seç</h1>
-  <button class="btn" id="r">Rastgele seç</button>
-  ${YAPAY?'<div class="iki"><button class="btn beyaz" id="yz">Mezatçı yazsın</button><button class="btn beyaz" id="oz">Kendin yaz</button></div>':'<button class="btn beyaz" id="oz">Kendi listeni yaz</button>'}
-  ${L.length?`<h2>Sakladığın listeler</h2><div class="temalar">${L.map(t=>`<button data-l="${esc(t.id)}" aria-pressed="${S.tema.id===t.id}">${esc(t.ad)}</button>`).join('')}</div>`:''}
-  ${L.length?'<h2>Hazır temalar</h2>':''}<div class="temalar">${HAZIR.map(t=>`<button data-t="${t.id}" aria-pressed="${S.tema.id===t.id}">${t.ad}</button>`).join('')}</div>`);
+  const L=K.listeler.filter(l=>l.tur!=='hazir'), dolu=RAF.flatMap(r=>r[1]);
+  const raf=(ad,l,yaz)=>l.length?`<section class="raf"><h2>${ad}</h2><div class="dizi">${l.map(yaz).join('')}</div></section>`:'';
+  const hazir=t=>`<button data-t="${t.id}" aria-pressed="${S.tema.id===t.id}">${esc(t.ad)}</button>`;
+  ekran('temalar',`<div class="ust"><button class="geri" id="g">${IKON('geri',20)}Geri</button><span class="orta"></span><button class="geri" id="r">${IKON('zar',20)}Rastgele</button></div><h1>Tema seç</h1>
+  <div class="iki yazdir">${YAPAY?`<button class="btn" id="yz"><i class="yuzu">${mezatci('sor')}</i><b>Mezatçı yazsın</b><small>Konuyu sen söyle</small></button>`:''}<button class="btn beyaz" id="oz"><i>${IKON('kalem',40)}</i><b>${YAPAY?'Kendin yaz':'Kendi listeni yaz'}</b><small>Parçaları sen seç</small></button></div>
+  ${raf('Sakladıkların',L,t=>`<button data-l="${esc(t.id)}" class="${/\S{10}/.test(t.ad)?'uzunad':''}" aria-pressed="${S.tema.id===t.id}">${esc(t.ad)}</button>`)}
+  ${RAF.map(([ad,ids])=>raf(ad,ids.map(i=>HAZIR.find(t=>t.id===i)).filter(Boolean),hazir)).join('')}${raf('Diğer',HAZIR.filter(t=>!dolu.includes(t.id)),hazir)}`,'temasec');
   on('#g',lobi);on('#r',()=>{S.tema=rastgele();lobi()});on('#oz',()=>listeYaz(null,'lobi'));on('#yz',yapay);
   hepsi('[data-t]',b=>{S.tema=THEMES.find(t=>t.id===b.dataset.t);lobi()});
   hepsi('[data-l]',b=>{S.tema=K.listeler.find(t=>t.id===b.dataset.l);lobi()});
+  const secili=$('.dizi [aria-pressed=true]',app);if(secili){const d=secili.parentElement;d.scrollLeft=secili.offsetLeft-d.offsetLeft-24} // seçili tema rafında görünsün
 }
 function listeYaz(eski,donus){
   const kac=donus==='lobi'?Math.max(2,S.oyuncu.length):2, gerek=kac*PARCA, t=eski&&ac(eski), pv=t&&puanli(t);
