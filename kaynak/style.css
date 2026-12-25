@@ -209,3 +209,4 @@ h1,.not{text-align:center}.kod{justify-content:center}h2{text-align:center}.kayi
 .kazanan h1.dar{overflow-wrap:normal;hyphens:manual}@media (max-width:400px){.kazanan h1.dar{font-size:32px}}
 /* paylaşma penceresi: düğmeler kaydırmadan görünsün */
 dialog img.pay{width:auto;max-width:100%;height:calc(88dvh - 290px);min-height:200px;object-fit:contain;margin:0 auto}dialog a.link{color:inherit}dialog a.btn{display:grid;place-items:center;text-decoration:none}
+@media (max-width:385px){.temalar button{padding:12px 6px;font-size:20px}}
