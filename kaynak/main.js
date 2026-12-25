@@ -555,6 +555,23 @@ function kayitlar(sekme=S.sekme||'liste'){
 
 /* --- paylaşım resmi --- */
 async function paylas(R){
+  pencere('<h2>Resim hazırlanıyor…</h2>');const bas=$('h2',dlg);
+  let dosya;try{dosya=await paylasResmi(R)}catch(e){}
+  if(!dlg.open||!bas.isConnected)return; // beklerken kapattı
+  if(!dosya)return pencere('<h2>Resim hazırlanamadı</h2><p>Tekrar dene.</p><button class="btn" data-kapat>Tamam</button>');
+  const url=URL.createObjectURL(dosya);dlg.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});
+  let gonder=false;try{gonder=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[dosya]}))}catch(e){}
+  pencere(`<h2>Sonucu paylaş</h2><img class="pay" alt="${esc(R.ad)} sonuç resmi" src="${url}">
+  ${gonder?'<button class="btn" id="gon">Paylaş</button>':''}<a class="${gonder?'link':'btn'}" id="ind" href="${url}" download="${dosya.name}">Resmi indir</a>
+  <p class="hata" id="ph" role="alert" hidden></p><button class="link" data-kapat>Kapat</button>`);
+  // yalnızca resim gönderilir: iPhone, yanına yazı eklenince resmi düşürüyor
+  const g=$('#gon',dlg);if(g)g.onclick=async()=>{g.disabled=true;
+    try{await navigator.share({files:[dosya]});if(g.isConnected)dlg.close()}
+    catch(e){if(e&&e.name!=='AbortError'&&g.isConnected){const h=$('#ph',dlg);h.hidden=false;h.textContent='Bu telefon resmi gönderemedi. Resmi indirip kendin paylaşabilirsin.'}}
+    g.disabled=false};
+}
+const dosyaAdi=t=>kucuk(t).replace(/[çğıöşü]/g,c=>'cgiosu'['çğıöşü'.indexOf(c)]).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'sonuc';
+async function paylasResmi(R){
   await Promise.all(['400 60px "Abril Fatface"','700 40px "Alegreya Sans"','500 40px "Alegreya Sans"'].map(f=>document.fonts.load(f,'ğşİ₺a')));
   const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
   const resim=async(svg,w,h)=>{const im=new Image();im.src='data:image/svg+xml,'+encodeURIComponent(svg.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" `));await im.decode();return im};
@@ -569,7 +586,7 @@ async function paylas(R){
   x.textBaseline='alphabetic';x.fillStyle='#fff4dd';x.font=el(72);x.textAlign='center';
   let y=262;for(const l of sar(R.soru,860).slice(0,2)){x.fillText(l,540,y);y+=82}
   const w=R.takim.find(p=>p.kz), yazi=R.neden||w.yorum||`${w.ad} kazandı.`;x.textAlign='left';x.font=ui(40,700);
-  const L=sar(yazi,620).slice(0,6), bh=Math.max(120,L.length*48+44), by=y-30;
+  const L=sar(yazi,620).slice(0,6), bh=Math.max(120,L.length*48+44), by=Math.max(y-30,y+182-bh);
   try{x.drawImage(await resim(mezatci('gul'),276,260),66,by+bh-248)}catch(e){}
   x.fillStyle='#fbf0d9';x.beginPath();x.roundRect(350,by,670,bh,16);x.fill();x.beginPath();x.moveTo(352,by+bh-92);x.lineTo(322,by+bh-66);x.lineTo(352,by+bh-52);x.fill();
   x.fillStyle='#2a0710';L.forEach((l,i)=>x.fillText(l,376,by+56+i*48));y=by+bh+44;
@@ -585,7 +602,8 @@ async function paylas(R){
     if(p.kz){const r0=kol===1?105:76;x.save();x.translate(X+W-r0*.8,Y+r0*.45);x.rotate(-.1);x.beginPath();for(let k=0;k<36;k++){const r=k%2?r0*.78:r0,a=k*Math.PI/18;x.lineTo(r*Math.cos(a),r*Math.sin(a))}x.closePath();x.fillStyle='#f0c768';x.fill();x.fillStyle='#4a0a1e';x.textAlign='center';x.font=el(r0*.33);x.fillText('Kazandı',0,r0*.12);x.restore()}
   });
   x.textAlign='center';x.font=el(62);x.fillStyle='#f2c14e';x.fillText('Var mı Artıran?',540,1850);
-  pencere(`<h2>Paylaşım resmi</h2><img alt="${esc(R.ad)} sonuç resmi" src="${c.toDataURL('image/png')}"><p>Kaydetmek için resme basılı tut.</p><button class="btn" data-kapat>Kapat</button>`);
+  const b=await new Promise(ok=>c.toBlob(ok,'image/png'));
+  return new File([b],`var-mi-artiran-${dosyaAdi(R.ad)}.png`,{type:'image/png'});
 }
 
 /* --- açılış: yarım kalan oda, davet linki ya da ana sayfa --- */

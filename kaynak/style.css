@@ -207,3 +207,5 @@ h1,.not{text-align:center}.kod{justify-content:center}h2{text-align:center}.kayi
 #kopuk[hidden]{display:none}.raketim.gidiyor{opacity:.75}
 .takim[aria-pressed=true]{outline:4px solid #f2c14e;outline-offset:3px}
 .kazanan h1.dar{overflow-wrap:normal;hyphens:manual}@media (max-width:400px){.kazanan h1.dar{font-size:32px}}
+/* paylaşma penceresi: düğmeler kaydırmadan görünsün */
+dialog img.pay{width:auto;max-width:100%;height:calc(88dvh - 290px);min-height:200px;object-fit:contain;margin:0 auto}dialog a.link{color:inherit}dialog a.btn{display:grid;place-items:center;text-decoration:none}
