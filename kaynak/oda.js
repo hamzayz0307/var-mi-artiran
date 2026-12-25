@@ -108,13 +108,14 @@ function agLobi(d,e,yeni){
   const iz=JSON.stringify([n,ev,d.sahip,d.tema.id,d.tema.ad,adet,d.karar,S.oyuncu.map(p=>[p.no,p.ad,p.kopuk])]);
   if(S.yer==='lobi'&&AG.iz===iz)return;AG.iz=iz;stop();
   if(e&&!yeni&&n>e.oyuncular.length)SES.teklif(4);
-  ekran('lobi',`${ust('Çık')}<h1 class="kod"><span>Oda</span> <b>${esc(S.kod)}</b></h1><p class="not">Arkadaşların bu kodla ya da davet linkiyle girer.</p>
-  <button class="btn beyaz" id="davet">Arkadaş çağır</button>
-  <div class="koltuk">${Array.from({length:6},(_,i)=>{const p=S.oyuncu[i];return p?`<button class="dolu" style="background:${p.renk}" data-cik="${p.no}" ${p.bot&&ev?`aria-label="${esc(p.ad)}, odadan çıkar"`:'disabled'}>${esc(p.ad)}<small>${!p.bot?(p.no===d.sahip?'sen, oda sahibi':'sen'):p.kopuk?'bağlantısı koptu':p.no===d.sahip?'oda sahibi':'geldi'}</small></button>`:'<button class="bos" disabled>Boş yer</button>'}).join('')}</div>
-  <button class="satir" id="tema" ${ev?'':'disabled'}><span>Tema<b>${esc(S.tema.ad)}</b></span>${ev?'<em>Değiştir</em>':''}</button>
+  const durumu=p=>p.bot?(p.kopuk?'koptu':p.no===d.sahip?'kurucu':'geldi'):'sen';
+  ekran('lobi',`${ust('Çık')}<h1 class="gizli">Oda ${esc(S.kod)}</h1>
+  <button class="btn beyaz bilet cagri" id="davet"><span><small>Oda kodu</small><b>${esc(S.kod)}</b></span><span class="koc">${IKON('paylas',30)}<small>Arkadaş çağır</small></span></button>
+  <div class="sira">${Array.from({length:6},(_,i)=>{const p=S.oyuncu[i];return p?`<button class="kolt dolu${p.kopuk?' kopan':''}" style="--renk:${p.renk}" data-cik="${p.no}" ${p.bot&&ev?`aria-label="${esc(p.ad)}, ${durumu(p)}, odadan çıkar"`:'disabled'}><b>${esc(p.ad)}</b><small>${durumu(p)}</small></button>`:'<i class="kolt" aria-hidden="true"></i>'}).join('')}</div>
+  ${temaHtml(ev)}
   ${secimHtml(3,ev)}
   <div class="stack push">${dar?`<p class="hata" role="alert">Bu liste ${n} kişiye yetmiyor. ${gerek} parça lazım, ${adet} parça var.</p>${YAPAY&&ev&&S.tema.tur==='ai'&&S.tema.p.length?`<button class="btn beyaz" id="tam">${gerek-adet} parça daha yazdır</button>`:''}`:''}
-  ${ev?`<button class="btn" id="bas" ${n<2||dar?'disabled':''}>${n<2?'Arkadaşını bekliyoruz':'Oyunu başlat'}</button>`:`<p class="bekle">${esc(sahipAdi())} oyunu başlatacak…</p>`}</div>`);
+  ${ev?`<button class="btn" id="bas" ${n<2||dar?'disabled':''}>${n<2?'Arkadaşını bekliyoruz':'Oyunu başlat'}</button>`:`<p class="bekle">${esc(sahipAdi())} oyunu başlatacak…</p>`}</div>`,'lobi');
   on('#g',agCik);on('#davet',davet);on('#tema',temalar);on('#tam',tamamla);
   hepsi('[data-k]',b=>agHamle('karar',{k:b.dataset.k}));
   hepsi('[data-cik]',b=>{const p=agKisi(+b.dataset.cik);pencere(`<h2>${esc(p.ad)} çıkarılsın mı?</h2><button class="btn" id="ck">Odadan çıkar</button><button class="link" data-kapat>Vazgeç</button>`,{'#ck':()=>agHamle('cikar',{x:p.no})})});

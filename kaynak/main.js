@@ -108,12 +108,12 @@ const pvMi=()=>S.ag?!!AG.d.tema.pv:S.desteM?S.desteM.every(x=>x[1]>0):puanli(S.t
 function secimHtml(n,ev){
   const pv=pvMi();
   if((S.karar==='puan'&&!pv)||(S.karar==='ai'&&!YAPAY))S.karar='oy';
-  const sec=(k,ad,yazi,acik=true,ek='')=>`<button data-k="${k}" ${ek} aria-pressed="${S.karar===k}" ${ev&&acik?'':'disabled'}>${k==='ai'?`<i class="yuzu">${mezatci('hazir')}</i>`:''}<b>${ad}</b><span>${yazi}</span></button>`;
-  return `<div><p style="font-weight:700;margin-bottom:6px">Kazanan nasıl belli olsun?</p><div class="secim">
-  ${sec('oy',n>2?'Oylama':'Siz seçin',n>2?'Herkes bir takıma oy verir.':'Bakıp kazanana dokunursunuz.')}
-  ${sec('puan','Gizli puan',pv?'Parçaların puanı oyun sonunda açılır.':'Kendi yazdığın listede puan yok.',pv)}
-  ${YAPAY?sec('ai','Mezatçı seçsin','Kazananı seçer, neden daha iyi olduğunu söyler.'):''}</div></div>`;
+  const M=[['oy',n>2?'Oylama':'Siz seçin',n>2?'Herkes bir takıma oy verir.':'Bakıp kazanana dokunursunuz.'],['puan','Gizli puan','Parçaların puanı oyun sonunda açılır.'],...(YAPAY?[['ai','Mezatçı','Kazananı seçer, neden daha iyi olduğunu söyler.']]:[])];
+  return `<div class="kim"><h2>Kazanan nasıl belli olsun?</h2><div class="secim">${M.map(([k,ad])=>`<button data-k="${k}" aria-pressed="${S.karar===k}" ${ev&&(k!=='puan'||pv)?'':'disabled'}><i>${k==='ai'?`<span class="yuzu">${mezatci('hazir')}</span>`:IKON(k,34)}</i><b>${ad}</b></button>`).join('')}</div>
+  <p class="acikla">${M.find(x=>x[0]===S.karar)[2]}${pv||!ev?'':' Kendi yazdığın listede gizli puan olmaz.'}</p></div>`;
 }
+/* satıştaki parça gibi: altın çerçevede tema, altında levha */
+const temaHtml=ev=>`<button class="temam" id="tema" ${ev?'':'disabled'}><span class="tablo"><small>Tema</small><b>${esc(S.tema.ad)}</b></span>${ev?'<em>Değiştir</em>':''}</button>`;
 const secimBagla=ciz=>hepsi('[data-k]',b=>{S.karar=b.dataset.k;ciz()});
 
 /* --- lobi --- */
@@ -122,11 +122,11 @@ function lobi(){
   stop();
   const n=S.oyuncu.length, yer=S.tema.p.length/PARCA|0, dar=n>yer;
   ekran('lobi',`${ust('Çık')}<h1>Tek telefonda, iki kişi</h1>
-  <div class="ikili">${S.oyuncu.map((p,i)=>`<div><label for="o${i}">Oyuncu ${i+1}</label><input id="o${i}" maxlength="12" autocomplete="off" value="${esc(p.ad)}" style="background:${p.renk}"></div>`).join('')}</div>
-  <button class="satir" id="tema"><span>Tema<b>${esc(S.tema.ad)}</b></span><em>Değiştir</em></button>
+  <div class="sira iki">${S.oyuncu.map((p,i)=>`<label class="kolt dolu" style="--renk:${p.renk}"><span>Adını yaz</span><input id="o${i}" maxlength="12" autocomplete="off" placeholder="Oyuncu ${i+1}" value="${esc(p.ad)}"></label>`).join('')}</div>
+  ${temaHtml(true)}
   ${secimHtml(n,true)}
   <div class="stack push">${dar?`<p class="hata" role="alert">Bu liste ${n} kişiye yetmiyor. ${n*PARCA} parça lazım, ${S.tema.p.length} parça var.</p>`:''}
-  <button class="btn" id="bas" ${dar?'disabled':''}>Oyunu başlat</button></div>`);
+  <button class="btn" id="bas" ${dar?'disabled':''}>Oyunu başlat</button></div>`,'lobi');
   const al=()=>S.oyuncu.forEach((p,i)=>p.ad=$('#o'+i).value.trim());
   on('#g',giris);secimBagla(()=>{al();lobi()});on('#tema',()=>{al();temalar()});
   on('#bas',()=>{al();S.oyuncu.forEach((p,i)=>p.ad=p.ad||`Oyuncu ${i+1}`);basla()});
