@@ -181,7 +181,7 @@ h1,.not{text-align:center}h2{text-align:center}.kayit h2,.takim h2,.takim h1{tex
 @media (min-height:721px) and (max-height:840px){.sahne .mzyer{width:104px}.lot{min-height:clamp(140px,22dvh,190px)}.takimim span{height:56px}.etiketler{height:120px}}
 @media (max-height:720px){.hamle{height:96px}#app.oyun:has(.ikili) .lot{min-height:88px}#app.oyun:has(.ikili) .mzyer{width:72px}.ikili li{height:18px;font-size:13px}.ikili .raketim{--cap:76px;margin-top:4px}}
 #app.oyun:not(.kalan){overflow:clip}
-.giris .vitrin svg{max-height:max(270px,calc(100dvh - 352px))}
+.giris .vitrin svg{max-height:max(270px,calc(100dvh - 392px))}
 .ikili .raketim span{font-size:13px}
 @media (max-height:720px){#app.oyun:not(:has(.ikili)) .lot{min-height:96px}#app.oyun:not(:has(.ikili)) .mzyer{width:76px}#app.oyun .etiketler{height:104px}#app.oyun .et{margin-top:16px}#app.oyun .takimim span{height:46px}#app.oyun .ust{min-height:46px}.giris .bilet{min-height:74px}.giris .bilet.ufak{min-height:84px;padding-top:9px;padding-bottom:9px}.tur i{width:46px;height:46px}}
 
@@ -193,7 +193,11 @@ h1,.not{text-align:center}h2{text-align:center}.kayit h2,.takim h2,.takim h1{tex
 .kazanan h1.dar{overflow-wrap:normal;hyphens:manual}@media (max-width:400px){.kazanan h1.dar{font-size:32px}}
 /* paylaşma penceresi: düğmeler kaydırmadan görünsün */
 dialog img.pay{width:auto;max-width:100%;height:calc(88dvh - 290px);min-height:200px;object-fit:contain;margin:0 auto}dialog a.link{color:inherit}dialog a.btn{display:grid;place-items:center;text-decoration:none}
-.yas{margin:4px 0 0;text-align:center;font-size:15px;opacity:.85}
+/* dipnot, bildirim */
+.dipnot{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px;font-size:15px;line-height:1.2}.dipnot span{flex-basis:100%;text-align:center;opacity:.85}.dipnot a,.dipnot button{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px;padding:10px 4px 6px}
+.ince{font-size:16px;padding:8px 4px}
+.secenek{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}.secenek label{margin:0;cursor:pointer}.secenek input{position:absolute;width:1px;height:1px;opacity:0}.secenek span{display:grid;place-items:center;text-align:center;min-height:56px;padding:6px 8px;font-size:17px;line-height:1.15;border:2px solid #b9606f;border-radius:6px}.secenek input:checked+span{background:#6b0f2b;border-color:#6b0f2b;color:#fff4dd}.secenek input:focus-visible+span{outline:3px solid #6b0f2b;outline-offset:2px}
+dialog textarea{min-height:72px;background:#fff;border:2px solid #b9606f;font-size:18px;padding:10px 12px}.aciksoz{font-size:15px;line-height:1.3;margin-top:8px}dialog .hata{margin-top:12px;border:2px solid #a3001b}
 
 /* oda: davet bileti, raketli koltuklar, çerçevede tema, kazananı belirleyen */
 #app.lobi{gap:18px}#app.lobi .ust{margin-bottom:0}
@@ -225,3 +229,4 @@ dialog img.pay{width:auto;max-width:100%;height:calc(88dvh - 290px);min-height:2
 .dizi .uzunad{font-size:16px}
 @media (max-width:430px){.yazdir b{font-size:18px}}
 @media (max-width:385px){.yazdir b{font-size:16px}.yazdir small{font-size:14px}.yazdir .btn:not(.bilet){padding-left:8px;padding-right:8px}}
+.sekme{gap:8px}.sekme button{flex:1;max-width:none;display:block;padding:12px 8px;background:var(--yuzey);border-radius:var(--r)}.sekme button b{font-size:17px}.secim.sekme [aria-pressed=true]{background:var(--kagit);color:var(--koyu)}.secim.sekme [aria-pressed=true] b{color:inherit}

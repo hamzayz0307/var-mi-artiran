@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gizlilik | Var mı Artıran?</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#35061a">
+<link rel="icon" href="/simge.svg" type="image/svg+xml">
+<style>
+/*FONTS*/
+*{box-sizing:border-box;margin:0}
+body{background:#35061a;color:#2a0710;font:500 18px/1.5 'Alegreya Sans',sans-serif;padding:76px 16px 32px;min-height:100dvh}
+body::before{content:"";position:fixed;z-index:1;top:-6px;left:0;right:0;height:84px;background:var(--farba) center top/96px 84px repeat-x}
+main{max-width:640px;margin:0 auto;background:#fbf0d9;border:14px solid;border-color:#f7dc94 #a87526 #855a17 #dcae4c;outline:2px solid #3b2205;padding:24px 20px 28px}
+.geri{position:fixed;z-index:2;top:8px;left:max(16px,calc(50vw - 320px));display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 16px 4px 12px;border-radius:20px;background:#2a0710e6;color:#fff4dd;font-weight:700;font-size:17px;text-decoration:none}
+h1,h2{font-family:'Abril Fatface',serif;font-weight:400;line-height:1.15;text-wrap:balance}h1{font-size:34px;margin-bottom:8px}h2{font-size:23px;margin:28px 0 8px;color:#6b0f2b}
+p+p{margin-top:10px}ul{padding-left:20px}li+li{margin-top:6px}a{color:#6b0f2b}
+.kisa{font-weight:700}.tarih{font-size:16px;color:#5c3a3f}
+button{font:400 20px/1.2 'Abril Fatface',serif;margin-top:14px;min-height:52px;padding:10px 24px;border:0;border-radius:6px;background:#6b0f2b;color:#fff4dd;cursor:pointer}button:disabled{background:#8d6a70;cursor:default}
+:focus-visible{outline:3px solid #6b0f2b;outline-offset:3px}.geri:focus-visible{outline-color:#f2c14e}
+@media (max-width:420px){main{border-width:9px;padding:20px 14px 24px}}
+</style>
+</head>
+<body>
+<a class="geri" href="/"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Oyuna dön</a>
+<main>
+<h1>Gizlilik</h1>
+<p class="kisa">Üye olmazsın, telefon numaranı ya da e-postanı istemeyiz. Reklam yok, seni izleyen bir araç yok.</p>
+<p class="tarih">Son güncelleme: 26 Aralık 2026</p>
+
+<h2>Oyun oynarken neyi tutuyoruz?</h2>
+<ul>
+<li><b>Odada:</b> yazdığın takma ad, seçilen tema, aldığın parçalar, tekliflerin ve oyun. Bunları odadaki herkes aynı oyunu görsün diye tutarız. Takma adını, odadaki diğer oyuncular görür. Gerçek adını yazmak zorunda değilsin.</li>
+<li><b>Ne zaman silinir?</b> Bir oda 6 saat kullanılmazsa silinmeye hazır olur ve bir sonraki oda kurulurken silinir.</li>
+<li><b>Telefonunda:</b> takma adın, sakladığın listeler, son 30 oyunun, ses ayarın ve girdiğin oda. Bunlar bu tarayıcıda durur. Bir odaya girdiğinde yalnızca takma adın ve o odada oynanan liste sunucuya gider.</li>
+</ul>
+
+<!--yz--><h2>Mezatçı ve yapay zekâ</h2>
+<p>“Mezatçı yazsın” ya da “Mezatçı seçsin” dersen, yazdığın konu, temanın sorusu ve takımlardaki parçalar /*YZAD*/ gönderilir. Oyuncu adları gönderilmez.</p>
+/*YZEK*/
+<p>Bu iki seçeneği kullanmazsan yapay zekâya hiçbir şey gitmez.</p><!--/yz-->
+
+<h2>Bildirim gönderirsen</h2>
+<p>“Bildir” düğmesiyle yazdıkların, o sırada oynadığın tema ve oyundaki takma adlar bize gelir. Yalnızca sorunu incelemek için kullanırız. 90 günü geçen bildirimler, yeni bir bildirim geldiğinde silinir.</p>
+
+<h2>Teknik kayıtlar</h2>
+<p>Oyunu çalıştıran sunucular, her internet sitesinde olduğu gibi internet adresini (IP) ve bağlantı zamanını kısa süreli kayıtlarında tutabilir. Yapay zekânın ve bildirimlerin kötüye kullanılmasını önlemek için IP adresinin karıştırılmış bir izini tutarız. Bu iz yalnızca o gün için geçerlidir ve ertesi günkü ilk kullanımda silinir.</p>
+
+<h2>Bilgiler nerede duruyor?</h2>
+<p>Site Vercel, oyun odaları Supabase üzerinde çalışır. Odaların sunucusu Londra’dadır. Yani bu bilgiler yurt dışındaki sunucularda işlenir. Bilgilerini satmayız, reklam için kimseyle paylaşmayız. Yalnızca kanunen zorunlu olursak yetkili kurumlara veririz.</p>
+
+<h2>Bilgileri neye dayanarak kullanıyoruz?</h2>
+<p>Bilgileri, sen oyunu kullanırken kendiliğinden toplarız. Oyunu sana sunabilmek için (KVKK madde 5/2-c) ve oyunu kötüye kullanımdan korumak için (KVKK madde 5/2-f) işleriz.</p>
+
+<h2>Hakların</h2>
+<p>KVKK’nın 11. maddesine göre bilgilerinin işlenip işlenmediğini öğrenebilir, bilgi isteyebilir, düzeltilmesini ya da silinmesini isteyebilir, kimlere aktarıldığını sorabilir, itiraz edebilir ve zararın olursa giderilmesini isteyebilirsin.</p>
+/*ILETISIM*/
+
+<h2>Bu telefondaki kayıtları sil</h2>
+<p>Takma adını, sakladığın listeleri ve eski oyunlarını bu tarayıcıdan siler. Geri alınamaz.</p>
+<button id="sil">Kayıtlarımı sil</button><p id="oldu" role="status"></p>
+
+/*YAS*/
+</main>
+<script>
+var b=document.getElementById('sil'),n=0;b.onclick=function(){
+  if(!n){n=1;b.textContent='Emin misin? Silmek için tekrar dokun';return}
+  try{localStorage.removeItem('var-mi-artiran.v1');document.getElementById('oldu').textContent='Bu telefondaki kayıtların silindi.'}catch(e){document.getElementById('oldu').textContent='Silinemedi. Tarayıcının ayarlarından site verilerini silebilirsin.'}
+  b.disabled=true;b.textContent='Silindi'};
+</script>
+</body>
+</html>

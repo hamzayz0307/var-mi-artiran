@@ -25,6 +25,15 @@ if(yzAnahtar&&h.includes(yzAnahtar)){console.error('\nDUR: yapay zekâ anahtarı
 const P=f=>new URL('public/'+f,import.meta.url);
 fs.rmSync(P(''),{recursive:true,force:true});fs.mkdirSync(P(''),{recursive:true});
 fs.writeFileSync(P('index.html'),h);
+// gizlilik sayfası: yapay zekâ bölümü yalnızca o bağlıyken yazılır; kişi bilgisi kaynak/iletisim.json içinde
+const kac=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])), kim=JSON.parse(o('iletisim.json'));
+const YZ={gemini:['Google’ın yapay zekâsı Gemini’ye','<p>Ücretsiz sürümü kullandığımız için Google gönderilenleri kendi ürünlerini geliştirmekte kullanabilir ve çalışanları okuyabilir. Bu yüzden konuya kişisel bilgi yazma.</p>']}[yz];
+if(!kim.ad||!kim.eposta)console.warn('\nUYARI: kaynak/iletisim.json boş. Gizlilik sayfasında uygulamanın sahibi ve e-postası yazmıyor.\n');
+let z=o('gizlilik.html');if(!YZ)z=z.replace(/<!--yz-->[\s\S]*?<!--\/yz-->/,'');
+for(const [k,v] of [['FONTS',css],['YZAD',YZ?YZ[0]:''],['YZEK',YZ?YZ[1]:''],
+  ['ILETISIM',kim.ad&&kim.eposta?`<p>Bu bilgilerden sorumlu kişi: <b>${kac(kim.ad)}</b>. İsteğini <a href="mailto:${kac(kim.eposta)}">${kac(kim.eposta)}</a> adresine yazabilirsin.</p>`:'<p>İsteğini oyunun ana sayfasındaki “Sorun bildir” düğmesiyle yazabilirsin.</p>'],
+  ['YAS',yz==='gemini'?'<h2>Yaş sınırı</h2><p>Bu deneme sürümü 18 yaş ve üzeri içindir.</p>':'']])z=z.replace(`/*${k}*/`,()=>v);
+fs.writeFileSync(P('gizlilik.html'),z);
 fs.copyFileSync(new URL('node_modules/@supabase/supabase-js/dist/umd/supabase.js',import.meta.url),P('supabase.js'));
 for(const f of fs.readdirSync(new URL('kaynak/resim/',import.meta.url)))fs.copyFileSync(new URL('kaynak/resim/'+f,import.meta.url),P(f));
 console.log('hazır:',Math.round(h.length/1024),'KB, yapay zekâ:',yz||'kapalı');

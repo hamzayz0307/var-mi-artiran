@@ -51,6 +51,18 @@ alter table vma.oda add column if not exists yargi_no int not null default 0;
 alter table vma.oda add column if not exists yargi_son timestamptz;
 create table if not exists vma.yz (gun date not null, kisi text not null, adet int not null default 0, primary key (gun, kisi));
 alter table vma.yz enable row level security;
+-- oyuncuların bildirimleri: Table Editor'da soldaki şema listesinden "vma"yı seç, "bildirim" tablosunu aç
+create table if not exists vma.bildirim (
+  id bigint generated always as identity primary key,
+  tarih timestamptz not null default now(),
+  tur text not null,
+  yazi text not null default '',
+  ek jsonb
+);
+alter table vma.bildirim enable row level security;
+create table if not exists vma.tuz (tek boolean primary key default true check (tek), deger uuid not null default gen_random_uuid());
+insert into vma.tuz default values on conflict do nothing;
+alter table vma.tuz enable row level security;
 alter table vma.oda enable row level security;
 alter table vma.oyuncu enable row level security;
 revoke all on all tables in schema vma from public, anon, authenticated;
@@ -424,9 +436,27 @@ begin
   return '{"tamam":true}';
 end $$;
 
+-- bildirim: günde toplam 300, bir bağlantıdan 10; 90 günden eskiler silinir
+create or replace function public.vma_bildir(p_tur text, p_yazi text, p_ek jsonb default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare g date := (clock_timestamp() at time zone 'Europe/Istanbul')::date; ip text; k text; y text := left(btrim(coalesce(p_yazi, '')), 500);
+begin
+  if p_tur is null or p_tur not in ('icerik', 'oyuncu', 'hata', 'baska') then return '{"hata":"istek"}'; end if;
+  if p_tur in ('hata', 'baska') and y = '' then return '{"hata":"bos"}'; end if;
+  begin ip := split_part(current_setting('request.headers', true)::json->>'x-forwarded-for', ',', 1); exception when others then ip := ''; end;
+  k := 'b' || left(encode(sha256(convert_to((select deger::text from vma.tuz) || g::text || coalesce(ip, ''), 'UTF8')), 'hex'), 24);
+  delete from vma.yz where gun < g;
+  delete from vma.bildirim where tarih < now() - interval '90 days';
+  if (select count(*) from vma.bildirim where tarih > now() - interval '1 day') >= 300 then return '{"hata":"sinir"}'; end if;
+  insert into vma.yz as z (gun, kisi, adet) values (g, k, 1) on conflict (gun, kisi) do update set adet = z.adet + 1 where z.adet < 10;
+  if not found then return '{"hata":"sinir"}'; end if;
+  insert into vma.bildirim (tur, yazi, ek) values (p_tur, y, case when length(p_ek::text) <= 6000 then p_ek end);
+  return '{"tamam":true}';
+end $$;
+
 revoke all on all functions in schema vma from public, anon, authenticated;
 revoke all on function public.vma_kur(text, jsonb, text), public.vma_katil(text, text), public.vma_durum(uuid, uuid), public.vma_hamle(uuid, uuid, text, jsonb),
-  public.vma_yz_hak(text), public.vma_yargi_al(uuid, uuid), public.vma_yargi_ver(uuid, uuid, uuid, jsonb, text) from public;
+  public.vma_yz_hak(text), public.vma_yargi_al(uuid, uuid), public.vma_yargi_ver(uuid, uuid, uuid, jsonb, text), public.vma_bildir(text, text, jsonb) from public;
 grant execute on function public.vma_kur(text, jsonb, text), public.vma_katil(text, text), public.vma_durum(uuid, uuid), public.vma_hamle(uuid, uuid, text, jsonb),
-  public.vma_yz_hak(text), public.vma_yargi_al(uuid, uuid), public.vma_yargi_ver(uuid, uuid, uuid, jsonb, text) to anon, authenticated;
+  public.vma_yz_hak(text), public.vma_yargi_al(uuid, uuid), public.vma_yargi_ver(uuid, uuid, uuid, jsonb, text), public.vma_bildir(text, text, jsonb) to anon, authenticated;
 notify pgrst, 'reload schema';

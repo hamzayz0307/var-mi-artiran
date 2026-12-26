@@ -61,8 +61,8 @@ function giris(){
   stop();if(S.ag)agUnut();reset();G=null;
   ekran('giris',`<div class="vitrin">${VITRIN()}</div><h1 class="gizli">Var mı Artıran?</h1>
   <div class="menu">${bilet('kur','Oda kur','Arkadaşlarını çağır','arti')}<div class="iki">${bilet('kat','Odaya katıl','Kodla gir','gir','ufak')}${bilet('tek','Tek telefon','Yan yana 2 kişi','tel','ufak')}</div>
-  <div class="turlar">${tur('kay','kayit','Kayıtlarım')}${tur('nasil','soru','Nasıl oynanır?')}</div>${AYAR.yz==='gemini'?'<p class="yas">Deneme sürümü, 18 yaş ve üzeri içindir.</p>':''}</div>`,'giris');
-  on('#kur',()=>adSor(true));on('#kat',()=>adSor(false));on('#tek',tekKur);on('#kay',()=>kayitlar());
+  <div class="turlar">${tur('kay','kayit','Kayıtlarım')}${tur('nasil','soru','Nasıl oynanır?')}</div><p class="dipnot">${AYAR.yz==='gemini'?'<span>Deneme sürümü, 18 yaş ve üzeri içindir.</span>':''}<a href="/gizlilik">Gizlilik</a><button id="bil">Sorun bildir</button></p></div>`,'giris');
+  on('#kur',()=>adSor(true));on('#kat',()=>adSor(false));on('#tek',tekKur);on('#kay',()=>kayitlar());on('#bil',()=>bildir());
   on('#nasil',()=>nasil(0));
 }
 function nasil(n){
@@ -221,8 +221,8 @@ function yeniListe(){
   const g=kar(Array.from({length:k},(_,i)=>s[Math.round(i*(n-1)/(k-1))]));
   ekran('yeniListe',`${ust()}<h1>${esc(t.ad)}</h1>${sunan('gul',`${n} parça buldum, kişi başı ${PARCA}. ${k===3?'Üçünü':'Beşini'} gösteriyorum, gerisi sürpriz.`)}
   <div class="kart gosteri"><ul>${g.map(x=>`<li>${esc(x[0])}</li>`).join('')}</ul></div>
-  <div class="stack push"><button class="btn" id="kul">Bu listeyi kullan</button><div class="iki"><button class="btn beyaz" id="yen">Yeniden yaz</button><button class="btn beyaz" id="deg">Başka konu</button></div></div>`);
-  on('#g',temalar);on('#kul',()=>{S.tema=t;lobi()});on('#yen',yazdir);on('#deg',yapay);
+  <div class="stack push"><button class="btn" id="kul">Bu listeyi kullan</button><div class="iki"><button class="btn beyaz" id="yen">Yeniden yaz</button><button class="btn beyaz" id="deg">Başka konu</button></div><button class="link ince" id="bil">Listede uygunsuz bir şey mi var? Bildir</button></div>`);
+  on('#g',temalar);on('#kul',()=>{S.tema=t;lobi()});on('#yen',yazdir);on('#deg',yapay);on('#bil',()=>bildir({tema:temaOzet(t)}));
 }
 
 /* --- açık artırma --- */
@@ -502,13 +502,31 @@ function sonucCiz(R,eski){
    :eski?`<button class="btn" id="yine">Yeni arkadaşlarla oyna</button><button class="btn beyaz" id="mey">Bu takımı yenmeyi dene</button>`
    :S.ag&&!S.ev?`<p class="bekle">${esc(sahipAdi())} yeni eli kurunca buradan devam edersin.</p>`
    :`<h2>Bir el daha?</h2><div class="iki"><button class="btn" id="yeni">Yeni tema</button><button class="btn beyaz" id="ayni">Aynı liste</button></div>`}
-  <div class="turlar">${tur('pay','paylas','Paylaş')}${t?tur('sak','sakla',''):''}${eski?tur('ana','sil','Oyunu sil'):tur('ana','ev','Ana sayfa')}</div></div>`);
+  <div class="turlar">${tur('pay','paylas','Paylaş')}${t?tur('sak','sakla',''):''}${eski?tur('ana','sil','Oyunu sil'):tur('ana','ev','Ana sayfa')}</div><button class="link ince" id="bil">Sorun bildir</button></div>`);
   const sk=()=>{const b=$('#sak');if(b){b.disabled=sakli(t);$('span',b).textContent=sakli(t)?'Saklandı':'Listeyi sakla'}};sk();
-  on('#sak',()=>{listeSakla(t);sk()});on('#pay',()=>paylas(R));
+  on('#sak',()=>{listeSakla(t);sk()});on('#pay',()=>paylas(R));on('#bil',()=>bildir({tema:temaOzet(t||R),neden:R.neden||'',oyuncular:R.takim.map(p=>p.ad),oda:S.ag?S.kod:''}));
   on('#mey',()=>meydan(R));
   on('#g',()=>kayitlar('oyun'));on('#yine',()=>yineOyna(R.tema));
   on('#ayni',()=>{if(S.ag)return agYeniEl();S.ev=true;lobi()});on('#yeni',()=>{const t=rastgele();if(S.ag)return agYeniEl(t);S.tema=t;S.ev=true;lobi()});
   on('#ana',eski?()=>silSor('Bu oyun silinsin mi?',()=>{K.oyunlar=K.oyunlar.filter(o=>o.id!==R.id);saklaK();kayitlar('oyun')}):cikis);
+}
+/* --- bildirim: yazılanlar Supabase'deki vma.bildirim tablosuna gider --- */
+const temaOzet=t=>({ad:t.ad,tur:t.tur||'',soru:t.soru,p:t.tur==='hazir'?undefined:(t.p||[]).map(x=>x[0])});
+const BILDIR={icerik:'Uygunsuz içerik',oyuncu:'Rahatsız eden oyuncu',hata:'Oyunda hata',baska:'Başka bir şey'};
+function bildir(ek){
+  pencere(`<h2>Sorun ne?</h2><form id="bf"><div class="secenek">${Object.entries(BILDIR).map(([k,ad])=>`<label><input type="radio" name="tur" value="${k}"><span>${ad}</span></label>`).join('')}</div>
+  <label for="by">Ne olduğunu kısaca yaz</label><textarea id="by" maxlength="500"></textarea>
+  <p class="aciksoz">${ek?'Temanın adı, parçaları ve oyuncu adları da gönderilir. ':''}Telefon numarası gibi kişisel bilgi yazma.</p>
+  <p class="hata" id="bh" role="alert" hidden></p><button class="btn">Gönder</button></form><button class="link" data-kapat>Vazgeç</button>`);
+  const f=$('#bf',dlg), hata=m=>{const h=$('#bh',dlg);h.hidden=!m;h.textContent=m||''};
+  f.onsubmit=async e=>{e.preventDefault();const tur=(new FormData(f)).get('tur'), yazi=$('#by',dlg).value.trim(), b=$('.btn',f);
+    if(!tur)return hata('Yukarıdan birini seç.');
+    if(!yazi&&(tur==='hata'||tur==='baska'))return hata('Ne olduğunu kısaca yaz.');
+    hata('');b.disabled=true;b.textContent='Gönderiliyor…';let r;
+    try{r=await agCagir('vma_bildir',{p_tur:tur,p_yazi:yazi,p_ek:ek||null})}catch(x){r={}}
+    if(!f.isConnected)return;
+    if(r.tamam)return pencere('<h2>Teşekkürler</h2><p>Bildirimin bize ulaştı, inceleyeceğiz.</p><button class="btn" data-kapat>Tamam</button>');
+    b.disabled=false;b.textContent='Gönder';hata(r.hata==='sinir'?'Bugün çok fazla bildirim geldi. Yarın tekrar dene.':'Gönderilemedi. İnternetini kontrol edip tekrar dene.')};
 }
 const tarih=t=>new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
 const silSor=(s,f)=>pencere(`<h2>${s}</h2><button class="btn" id="sl">Sil</button><button class="link" data-kapat>Vazgeç</button>`,{'#sl':f});
